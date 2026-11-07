@@ -132,29 +132,14 @@ function WorkCard({
   total: number;
 }) {
   const [hovered, setHovered] = useState(false);
-  const [activated, setActivated] = useState(false);
   const [entered, setEntered] = useState(false);
-  const [twText, setTwText] = useState('');
-  const [twDone, setTwDone] = useState(false);
-
-  const cardRef = useRef<HTMLDivElement>(null);
-  const cardInView = useInView(cardRef, { once: true, margin: '-80px' });
-  // stale closure 回避
-  const activatedRef = useRef(false);
-  const twStartedRef = useRef(false);
 
   const imgSrc = 'imgSrc' in card && card.imgSrc ? card.imgSrc : null;
   const pal = CARD_PALETTE[index % CARD_PALETTE.length];
 
-  // ─── 戻り訪問: アニメ・タイプライター・色変換をスキップ（ペイント前に確定）─
+  // ─── 戻り訪問: フェードインをスキップ（ペイント前に確定）─
   useLayoutEffect(() => {
-    if (!shouldSkipAnim()) return;
-    setEntered(true);
-    setTwDone(true);
-    setActivated(true);
-    twStartedRef.current = true;
-    activatedRef.current = true;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (shouldSkipAnim()) setEntered(true);
   }, []);
 
   // ─── フェードイン（section inView で起動、index で stagger）──────
@@ -163,62 +148,11 @@ function WorkCard({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inView]);
 
-  // ─── モノクロ→カラー（グリッチなし）────────────────────────────
-  function activate() {
-    if (activatedRef.current || !imgSrc) return;
-    activatedRef.current = true;
-    setActivated(true);
-  }
-
-  // ─── Typewriter ───────────────────────────────────────────────
-  useEffect(() => {
-    if (!cardInView || twStartedRef.current) return;
-    twStartedRef.current = true;
-    const fullText = card.desc[lang];
-    // カードのフェードイン後に開始（カードごとにずらす）
-    const startDelay = 600 + index * 160;
-
-    const outerTimer = setTimeout(() => {
-      let i = 0;
-      function type() {
-        i++;
-        setTwText(fullText.slice(0, i));
-        if (i < fullText.length) {
-          setTimeout(type, 14 + Math.random() * 22);
-        } else {
-          setTwDone(true);
-        }
-      }
-      type();
-    }, startDelay);
-
-    return () => clearTimeout(outerTimer);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardInView]);
-
-  // ─── モバイル: inView で自動起動（カードごとに 180ms ずらす）──
-  useEffect(() => {
-    if (cardInView && isMobile && !activatedRef.current && imgSrc) {
-      const t = setTimeout(activate, index * 180);
-      return () => clearTimeout(t);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardInView, isMobile]);
-
-  // ─── デスクトップ: 最初のホバーで起動 ────────────────────────
-  function handleMouseEnter() {
-    setHovered(true);
-    if (!isMobile) activate();
-  }
-
-  // twDone 後は lang 切替に追従（タイプライター再生は初回のみ）
-  const displayText = twDone ? card.desc[lang] : twText;
   const delay = `${0.1 + index * 0.12}s`;
 
   return (
     <div
-      ref={cardRef}
-      onMouseEnter={handleMouseEnter}
+      onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
         opacity: entered ? 1 : 0,
@@ -278,15 +212,12 @@ function WorkCard({
       }}>
         {imgSrc ? (
           <>
-            {/* メイン画像: スクロール/ホバーでモノクロ→カラー */}
             <Image
               src={imgSrc}
               alt={String((card as any).imgAlt || card.title[lang])}
               fill
               style={{
                 objectFit: 'cover',
-                filter: activated ? 'none' : 'saturate(0) brightness(0.8)',
-                transition: 'filter 0.5s ease',
                 zIndex: 1,
               }}
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 33vw, 400px"
@@ -331,7 +262,7 @@ function WorkCard({
         {card.title[lang]}
       </h3>
 
-      {/* Description — タイプライター */}
+      {/* Description */}
       <div style={{
         backgroundColor: pal.descBg,
         color: pal.descText,
@@ -343,10 +274,7 @@ function WorkCard({
         flexGrow: 1,
         minHeight: '90px',
       }}>
-        {displayText}
-        {!twDone && (
-          <span className="tw-cursor" style={{ color: pal.descText }}>▋</span>
-        )}
+        {card.desc[lang]}
       </div>
 
       {/* Arrow link */}
