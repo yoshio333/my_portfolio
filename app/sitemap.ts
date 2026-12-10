@@ -5,6 +5,7 @@ const siteUrl = 'https://y-nishinobu.soitgoes.page';
 
 // /ai/ 配下のAI活動レポート（public/ai/ の静的HTML）。新しい回を足したらここにも1行足す。
 const AI_REPORTS = [
+  { file: 'nagasaki-report-2026-12-05.html', lastmod: '2026-12-10' },
   { file: 'students.html', lastmod: '2026-11-04' },
   { file: 'student-showcase-report-2026-11-04.html', lastmod: '2026-11-04' },
   { file: 'karatsu-report-2026-10-24.html', lastmod: '2026-10-25' },
